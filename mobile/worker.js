@@ -1,4 +1,4 @@
-const REVISION="d5e32fc464001e";
+const REVISION="1dbecfd9580e93";
 const scope=new URL(self.registration.scope);
 const CACHE="bio-mobile-v1";
 const files=["index.html","manifest.webmanifest","icon-192.png","icon-512.png","../index.html",...["illustrations-3b3e5a3e4314f2-1.dat","illustrations-3b3e5a3e4314f2-2.dat","illustrations-3b3e5a3e4314f2-3.dat","illustrations-3b3e5a3e4314f2-4.dat","illustrations-3b3e5a3e4314f2-5.dat","illustrations-3b3e5a3e4314f2-6.dat","illustrations-3b3e5a3e4314f2-7.dat","illustrations-3b3e5a3e4314f2-8.dat","illustrations-3b3e5a3e4314f2-9.dat","illustrations-3b3e5a3e4314f2-10.dat"].map(path=>"../"+path)].map(path=>new URL(path,scope).href);
