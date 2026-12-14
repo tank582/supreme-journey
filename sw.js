@@ -1,4 +1,4 @@
-const REVISION="1dbecfd9580e93";
+const REVISION="006ce53e247bbd";
 const scope=new URL(self.registration.scope);
 const CACHE="study-"+REVISION;
 const files=["index.html",...["illustrations-3b3e5a3e4314f2-1.dat","illustrations-3b3e5a3e4314f2-2.dat","illustrations-3b3e5a3e4314f2-3.dat","illustrations-3b3e5a3e4314f2-4.dat","illustrations-3b3e5a3e4314f2-5.dat","illustrations-3b3e5a3e4314f2-6.dat","illustrations-3b3e5a3e4314f2-7.dat","illustrations-3b3e5a3e4314f2-8.dat","illustrations-3b3e5a3e4314f2-9.dat","illustrations-3b3e5a3e4314f2-10.dat"]].map(path=>new URL(path,scope).href);
