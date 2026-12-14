@@ -19,7 +19,7 @@
       if(registration.active?.state!=="activated"){
         await new Promise((resolve,reject)=>{
           const worker=registration.installing||registration.waiting||registration.active;
-          const timer=setTimeout(()=>finish(Error("Connect to the internet and reload to finish setup.")),16000);
+          const timer=setTimeout(()=>finish(Error("Connect to the internet and reload to finish setup.")),35000);
           const check=()=>{
             if(registration.active?.state==="activated"||navigator.serviceWorker.controller?.scriptURL===new URL("worker.js",base).href)finish();
             else if(worker?.state==="redundant")finish(Error("Connect to the internet and reload to finish setup."));

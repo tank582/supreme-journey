@@ -1,17 +1,23 @@
-const CACHE="bio-mobile-v1";
+const REVISION="3b3e5a3e4314f2";
 const scope=new URL(self.registration.scope);
-const files=["index.html","manifest.webmanifest","icon-192.png","icon-512.png","../index.html"].map(p=>new URL(p,scope).href);
+const CACHE="bio-mobile-v1";
+const files=["index.html","manifest.webmanifest","icon-192.png","icon-512.png","../index.html",...["illustrations-3b3e5a3e4314f2-1.dat","illustrations-3b3e5a3e4314f2-2.dat","illustrations-3b3e5a3e4314f2-3.dat","illustrations-3b3e5a3e4314f2-4.dat","illustrations-3b3e5a3e4314f2-5.dat","illustrations-3b3e5a3e4314f2-6.dat","illustrations-3b3e5a3e4314f2-7.dat","illustrations-3b3e5a3e4314f2-8.dat","illustrations-3b3e5a3e4314f2-9.dat","illustrations-3b3e5a3e4314f2-10.dat"].map(path=>"../"+path)].map(path=>new URL(path,scope).href);
+const payload=files[4];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- const revision="a3984dc25e588f8a";
- const responses=await Promise.all(files.map(async url=>{
-  const request=new URL(url);
-  request.searchParams.set("revision",revision);
-  const response=await fetch(request,{cache:"reload"});
+ const responses=await Promise.all(files.map(async address=>{
+  const url=new URL(address);
+  url.searchParams.set("revision",REVISION);
+  const response=await fetch(url,{cache:"reload"});
   if(!response.ok)throw Error("Study app resources could not be downloaded");
-  return [url,response];
+  if(address===payload&&!(await response.clone().text()).includes('content="'+REVISION+'"')){
+   throw Error("Waiting for the study app release");
+  }
+  return [address,response];
  }));
- await Promise.all(responses.map(([url,response])=>cache.put(url,response)));
+ await Promise.all(responses.filter(([address])=>address!==payload).map(([address,response])=>cache.put(address,response)));
+ const [,app]=responses.find(([address])=>address===payload);
+ await cache.put(payload,app);
  await self.skipWaiting();
 })()));
 self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
@@ -20,6 +26,9 @@ self.addEventListener("fetch",event=>{
  const url=new URL(event.request.url);
  const isLaunch=event.request.mode==="navigate"&&url.origin===scope.origin&&(url.pathname===scope.pathname||url.pathname===new URL(files[0]).pathname);
  if(isLaunch||files.includes(url.href)){
-  event.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(isLaunch?files[0]:url.href))||fetch(event.request);})());
+  event.respondWith((async()=>{
+   const cache=await caches.open(CACHE);
+   return (await cache.match(isLaunch?files[0]:url.href))||fetch(event.request);
+  })());
  }
 });
