@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Biology</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#101517"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><style>body{margin:1.4rem;background:#101517;color:#dce6e2;font:1rem system-ui;display:grid;min-height:75vh;place-items:center}main{width:min(28rem,100%)}label,input,button{display:block}input,button{box-sizing:border-box;margin-block:.65rem;max-width:100%;font:inherit;padding:.6rem}input{width:100%}</style></head><body><main><p id="status" role="status">Opening Biology...</p><form id="unlock" hidden><label for="study-link">Private study link</label><input id="study-link" required autocapitalize="none" autocorrect="off" spellcheck="false"><button>Open Biology</button></form></main><template id="pwa-install-note"><aside lang="he" dir="rtl" style="text-align:center;background:#20342c;color:#dcebe3;font:600 .9rem system-ui;padding:.75rem">להתקנה באייפון, פתחו בספארי ובחרו שיתוף ← הוספה למסך הבית ← פתיחה כיישום אינטרנט.</aside></template><template id="pwa-metadata"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#101517"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"></template><script>(async function(){
+  const status=document.querySelector("#status");
+  const fallback=document.querySelector("#unlock");
+  const base=new URL("./",location.href);
+  const storageKey="offline-study-unlock-"+new URL("../",base).pathname;
+  let previous="";
+  try{previous=localStorage.getItem(storageKey)||"";}catch{}
+  const decode=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),value=>value.charCodeAt(0));
+  async function open(key){
+    if(!/^[A-Za-z0-9_-]{43}$/.test(key)){
+      status.textContent="Paste your full private study link to open the app.";
+      fallback.hidden=false;
+      return;
+    }
+    status.textContent="Saving Biology for offline use...";
+    try{
+      if(!("serviceWorker" in navigator))throw Error("Open the private link in Safari to save it offline.");
+      const registration=await navigator.serviceWorker.register("./worker.js");
+      if(registration.active?.state!=="activated"){
+        await new Promise((resolve,reject)=>{
+          const worker=registration.installing||registration.waiting||registration.active;
+          const timer=setTimeout(()=>finish(Error("Connect to the internet and reload to finish setup.")),16000);
+          const check=()=>{
+            if(registration.active?.state==="activated"||navigator.serviceWorker.controller?.scriptURL===new URL("worker.js",base).href)finish();
+            else if(worker?.state==="redundant")finish(Error("Connect to the internet and reload to finish setup."));
+          };
+          function finish(error){
+            clearTimeout(timer);
+            worker?.removeEventListener("statechange",check);
+            navigator.serviceWorker.removeEventListener("controllerchange",check);
+            if(error)reject(error);else resolve();
+          }
+          worker?.addEventListener("statechange",check);
+          navigator.serviceWorker.addEventListener("controllerchange",check);
+          check();
+        });
+      }
+      const cache=await caches.open("bio-mobile-v1");
+      const response=await cache.match(new URL("../index.html",base));
+      const appShell=await cache.match(new URL("index.html",base));
+      if(!response||!appShell)throw Error("Connect to the internet and reload to finish setup.");
+      const encryptedText=new DOMParser().parseFromString(await response.text(),"text/html").getElementById("payload")?.textContent;
+      if(!encryptedText)throw Error("The study app could not be loaded. Reload to retry.");
+      const encrypted=decode(encryptedText);
+      const keyObject=await crypto.subtle.importKey("raw",decode(key),"AES-GCM",false,["decrypt"]);
+      const bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:encrypted.subarray(0,12)},keyObject,encrypted.subarray(12));
+      try{localStorage.setItem(storageKey,key);}catch{}
+      const launchParams=new URLSearchParams(location.hash.slice(1));
+      if(!launchParams.has("key")){
+        launchParams.set("key",key);
+        history.replaceState(null,"","#"+launchParams.toString());
+      }
+      let app=new TextDecoder().decode(bytes);
+      const appMetadata=document.querySelector("#pwa-metadata").innerHTML;
+      app=app.replace("</head>", appMetadata+"</head>")
+        .replace('  function go(path){\n    if(location.hash!==path) location.hash=path;', '  function studyRoute(){\n    return new URLSearchParams(location.hash.slice(1)).get("view") || "";\n  }\n  function go(path){\n    if(studyRoute()!==path){\n      const params=new URLSearchParams(location.hash.slice(1));\n      params.set("view",path);\n      location.hash=params.toString();\n    }')
+        .replace('    const hash=location.hash;', '    const hash=studyRoute();')
+        .replace('    if(location.hash===renderedHash) return;','    if(studyRoute()===renderedHash) return;');
+      if(!app.includes("function studyRoute()"))throw Error("The app router could not be loaded.");
+      const installed=matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+      if(!installed){
+        const advice=document.querySelector("#pwa-install-note").innerHTML;
+        app=app.replace("<body>","<body>"+advice);
+      }
+      document.open();
+      document.write(app);
+      document.close();
+    }catch(error){
+      status.textContent=error.name==="OperationError"?"This link could not unlock the app. Paste your full private link below.":error.message;
+      fallback.hidden=error.name!=="OperationError";
+    }
+  }
+  fallback.addEventListener("submit",event=>{
+    event.preventDefault();
+    const value=fallback.querySelector("input").value.trim();
+    let copied=value;
+    try{copied=new URLSearchParams(new URL(value).hash.slice(1)).get("key")||"";}catch{}
+    void open(copied);
+  });
+  const key=new URLSearchParams(location.hash.slice(1)).get("key") || previous;
+  void open(key);
+})();</script></body></html>
