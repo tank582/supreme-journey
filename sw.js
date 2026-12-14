@@ -1,4 +1,4 @@
-const REVISION="3b3e5a3e4314f2";
+const REVISION="d5e32fc464001e";
 const scope=new URL(self.registration.scope);
 const CACHE="study-"+REVISION;
 const files=["index.html",...["illustrations-3b3e5a3e4314f2-1.dat","illustrations-3b3e5a3e4314f2-2.dat","illustrations-3b3e5a3e4314f2-3.dat","illustrations-3b3e5a3e4314f2-4.dat","illustrations-3b3e5a3e4314f2-5.dat","illustrations-3b3e5a3e4314f2-6.dat","illustrations-3b3e5a3e4314f2-7.dat","illustrations-3b3e5a3e4314f2-8.dat","illustrations-3b3e5a3e4314f2-9.dat","illustrations-3b3e5a3e4314f2-10.dat"]].map(path=>new URL(path,scope).href);
@@ -7,6 +7,10 @@ self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  const responses=await Promise.all(files.map(async address=>{
   const url=new URL(address);
+  if(url.pathname.includes("/illustrations-")){
+   const cached=await cache.match(address);
+   if(cached)return [address,cached];
+  }
   url.searchParams.set("revision",REVISION);
   const response=await fetch(url,{cache:"reload"});
   if(!response.ok)throw Error("Study app resources could not be downloaded");
