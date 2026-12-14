@@ -1,4 +1,4 @@
-const current="study-a3b963f7e16e49e3";
+const current="study-a3984dc25e588f8a";
 const url=new URL("index.html",self.registration.scope).href;
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(current);
